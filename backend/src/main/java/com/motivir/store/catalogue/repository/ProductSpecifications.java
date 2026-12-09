@@ -1,6 +1,9 @@
 package com.motivir.store.catalogue.repository;
 
+import com.motivir.store.catalogue.domain.Category;
 import com.motivir.store.catalogue.domain.Product;
+import jakarta.persistence.criteria.Fetch;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
@@ -9,14 +12,16 @@ public final class ProductSpecifications {
 
     private ProductSpecifications() {}
 
+    @SuppressWarnings("unchecked")
     public static Specification<Product> withFilter(
             Boolean activeOnly,
             String categoryFilter,
             String searchQuery,
             boolean includeSkuInSearch) {
         return (root, query, cb) -> {
-            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
-                root.fetch("category", JoinType.INNER);
+            Fetch<Product, Category> categoryFetch = null;
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                categoryFetch = root.fetch("category", JoinType.INNER);
             }
             var predicates = cb.conjunction();
 
@@ -26,7 +31,10 @@ public final class ProductSpecifications {
 
             if (categoryFilter != null && !categoryFilter.isBlank()) {
                 String trimmed = categoryFilter.trim();
-                var categoryJoin = root.join("category", JoinType.INNER);
+                // Reuse the fetch join when the JPA provider exposes it as a Join to avoid duplicate INNER JOINs.
+                Join<Product, Category> categoryJoin = categoryFetch instanceof Join<?, ?> existingJoin
+                        ? (Join<Product, Category>) existingJoin
+                        : root.join("category", JoinType.INNER);
                 Long numericId = tryParseLong(trimmed);
                 if (numericId != null) {
                     predicates = cb.and(predicates, cb.equal(categoryJoin.get("id"), numericId));
