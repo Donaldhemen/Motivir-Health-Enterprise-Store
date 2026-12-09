@@ -1,0 +1,16 @@
+package com.motivir.store.common.error;
+
+public enum ErrorCode {
+    VALIDATION_ERROR,
+    UNAUTHENTICATED,
+    FORBIDDEN,
+    NOT_FOUND,
+    EMAIL_TAKEN,
+    INSUFFICIENT_STOCK,
+    INVALID_STATUS_TRANSITION,
+    CATEGORY_NOT_EMPTY,
+    PAYMENT_AMOUNT_MISMATCH,
+    RATE_LIMITED,
+    INTERNAL_ERROR
+}
+

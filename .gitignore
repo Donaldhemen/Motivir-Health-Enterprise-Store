@@ -1,0 +1,51 @@
+# Environment & s# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Java / Maven
+target/
+*.class
+
+# Node
+node_modules/
+dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# OS
+.DS_Storeecrets
+.env
+.env.*
+!.env.example
+
+# Maven / Java
+backend/target/
+*.jar
+*.war
+*.class
+hs_err_pid*
+
+# Node / Frontendfrontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+

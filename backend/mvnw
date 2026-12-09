@@ -1,0 +1,78 @@
+#!/bin/sh
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# Maven Wrapper script (only-script distribution, Apache Maven Wrapper 3.3.2)
+
+set -e
+
+if [ -z "$MAVEN_PROJECTBASEDIR" ]; then
+  MAVEN_PROJECTBASEDIR="$(cd "$(dirname "$0")" && pwd)"
+fi
+
+WRAPPER_PROPS="$MAVEN_PROJECTBASEDIR/.mvn/wrapper/maven-wrapper.properties"
+if [ ! -f "$WRAPPER_PROPS" ]; then
+  echo "Cannot find $WRAPPER_PROPS" >&2
+  exit 1
+fi
+
+distributionUrl="$(grep '^distributionUrl=' "$WRAPPER_PROPS" | head -n 1 | cut -d= -f2-)"
+if [ -n "$MVNW_REPOURL" ]; then
+  distributionUrl="$MVNW_REPOURL/$(echo "$distributionUrl" | sed 's|https\?://[^/]*/maven2/||')"
+fi
+
+MAVEN_USER_HOME="${MAVEN_USER_HOME:-${HOME}/.m2}"
+WRAPPER_DISTS="$MAVEN_USER_HOME/wrapper/dists"
+DIST_NAME="$(basename "$distributionUrl" .zip)"
+DIST_DIR_NAME="${DIST_NAME%-bin}"
+MAVEN_HOME="$WRAPPER_DISTS/$DIST_NAME/$DIST_DIR_NAME"
+MVN_BIN="$MAVEN_HOME/bin/mvn"
+
+if [ ! -x "$MVN_BIN" ]; then
+  mkdir -p "$WRAPPER_DISTS/$DIST_NAME"
+  TMP_ZIP="$WRAPPER_DISTS/$DIST_NAME/${DIST_NAME}.zip.tmp"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$distributionUrl" -o "$TMP_ZIP"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q "$distributionUrl" -O "$TMP_ZIP"
+  else
+    echo "Neither curl nor wget found to download Maven distribution." >&2
+    exit 1
+  fi
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "$TMP_ZIP" -d "$WRAPPER_DISTS/$DIST_NAME"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c "import zipfile; zipfile.ZipFile('$TMP_ZIP').extractall('$WRAPPER_DISTS/$DIST_NAME')"
+  else
+    echo "Neither unzip nor python3 found to extract Maven distribution." >&2
+    exit 1
+  fi
+  rm -f "$TMP_ZIP"
+  chmod +x "$MVN_BIN"
+fi
+
+if [ -z "$JAVA_HOME" ]; then
+  if command -v java >/dev/null 2>&1; then
+    JAVA_BIN="$(command -v java)"
+  else
+    echo "JAVA_HOME is not set and 'java' is not on PATH." >&2
+    exit 1
+  fi
+fi
+
+exec "$MVN_BIN" "$@"
+

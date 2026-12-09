@@ -1,0 +1,48 @@
+-- Seed 5 core product categories
+INSERT INTO categories (name) VALUES
+    ('Fascial guns'),
+    ('Pulse massagers'),
+    ('Eye massagers'),
+    ('Foot massagers'),
+    ('Robotic massage chairs');
+
+-- Seed shipping fees for all 36 Nigerian states and FCT (0.00 placeholders)
+INSERT INTO shipping_fees (state, fee) VALUES
+    ('Abia', 0.00),
+    ('Adamawa', 0.00),
+    ('Akwa Ibom', 0.00),
+    ('Anambra', 0.00),
+    ('Bauchi', 0.00),
+    ('Bayelsa', 0.00),
+    ('Benue', 0.00),
+    ('Borno', 0.00),
+    ('Cross River', 0.00),
+    ('Delta', 0.00),
+    ('Ebonyi', 0.00),
+    ('Edo', 0.00),
+    ('Ekiti', 0.00),
+    ('Enugu', 0.00),
+    ('FCT', 0.00),
+    ('Gombe', 0.00),
+    ('Imo', 0.00),
+    ('Jigawa', 0.00),
+    ('Kaduna', 0.00),
+    ('Kano', 0.00),
+    ('Katsina', 0.00),
+    ('Kebbi', 0.00),
+    ('Kogi', 0.00),
+    ('Kwara', 0.00),
+    ('Lagos', 0.00),
+    ('Nasarawa', 0.00),
+    ('Niger', 0.00),
+    ('Ogun', 0.00),
+    ('Ondo', 0.00),
+    ('Osun', 0.00),
+    ('Oyo', 0.00),
+    ('Plateau', 0.00),
+    ('Rivers', 0.00),
+    ('Sokoto', 0.00),
+    ('Taraba', 0.00),
+    ('Yobe', 0.00),
+    ('Zamfara', 0.00);
+
