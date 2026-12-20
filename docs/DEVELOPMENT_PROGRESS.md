@@ -1,16 +1,16 @@
 # Mortivir Health Enterprise — Development Progress
 
 > **Purpose:** Living record of implementation decisions, completed work, test results, blockers, and next steps.  
-> **Last updated:** 2026-12-09  
-> **Current working approach:** Continue the existing Antigravity-generated project in VS Code using OpenCode. Audit before making further code changes.
+> **Last updated:** 2026-12-20
+> **Current working approach:** Continue the existing project using OpenCode. Stages 1-5 of Phase 3 completion implemented; Docker socket permission issue blocks local Testcontainers execution.
 
 ## 1. Project status
 
-**Overall status:** In progress — Phases 1 (skeleton) and 2 (catalogue) complete; Phase 3 (authentication) P0 hardening applied and locally tested.
+**Overall status:** In progress — Phases 1 (skeleton) and 2 (catalogue) complete; Phase 3 (authentication) implemented and hardened, complete pending final verification; not production-ready. Phase 4 (shopping cart) not started.
 
-**Current phase:** Phase 3 — Authentication is **complete pending final verification; not production-ready**. The four P0 review findings are fixed and the local suite passes, but the Testcontainers integration tests are skipped locally and must pass in CI, and P1/P2 security items remain open.
+**Current phase:** Phase 3 — Authentication is **complete pending final verification; not production-ready**. The four P0 review fixes are applied. Stage 1 (Testcontainers 1.21.4 override, CI Docker diagnostics, integration-test skip guard), Stage 2 (working-tree review, .gitignore de-corruption, CORS alignment), Stage 3 (concurrent duplicate-registration integration test), and Stage 4 (credential hardening: admin seed, JWT secret, database password validation) are complete. Testcontainers integration tests remain skipped locally due to Docker socket permission; they must execute in CI with zero skips before Phase 3 is accepted.
 
-**Immediate next action:** Run final verification (including CI with Docker) and await approval to begin Phase 4 (Shopping cart). Do not start Phase 4 until approved.
+**Immediate next action:** Run final verification, reconcile documentation, and await approval to begin Phase 4 (Shopping cart). Do not start Phase 4 until approved.
 
 ## 2. Project decisions
 
@@ -81,9 +81,12 @@ A previous inventory of `backend/src` showed the following areas.
 ### Tests
 
 - `AdminSeedRunnerTest`
+- `DatabasePasswordValidatorTest`
+- `JwtSecretValidatorTest`
 - `ShippingFeeStartupWarningRunnerTest`
 - `GlobalExceptionHandlerTest`
 - `HealthControllerTest`
+- `AuthIntegrationTest`
 - `DevSeedIntegrationTest`
 - `SchemaMigrationIntegrationTest`
 
@@ -95,15 +98,15 @@ Use the status values `Not started`, `In progress`, `Blocked`, `Needs verificati
 
 | Phase | Scope | Current status | Evidence / notes |
 |---|---|---|---|
-| 1 | Project skeleton, database migrations, seed data, health, error handling, CI | Complete (Docker verification pending) | Build and 54-test suite pass. Flyway `V1`–`V3`, health endpoint, global error handler, bootstrap runners, and CI workflow verified. Testcontainers schema/seed tests skip locally without Docker. |
-| 2 | Product and category catalogue | Complete | Public categories/products, admin category CRUD, admin product CRUD (including `AdminProductController`), search, sort, pagination, stock/price updates, and hide-instead-of-delete all implemented. 41 catalogue tests added and passing. |
-| 3 | Registration, login, JWT, roles, profile, rate limiting | Complete pending final verification (not production-ready) | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET/PUT /api/v1/users/me`; JWT HS256, BCrypt, CUSTOMER/ADMIN roles, stateless security filter. P0 hardening: bounded/atomic login limiter, duplicate-registration `409` race handling, startup JWT secret validation. 104 tests run / 98 pass / 6 Testcontainers tests skip without Docker. P1/P2 hardening remains open. |
-| 4 | Shopping cart | Not verified | No cart implementation was identified in the supplied listing. Search the full project. |
-| 5 | Orders, transactional checkout, stock reservation, shipping, cancellation, timeout | Not verified | No order implementation was identified in the supplied listing. Search the full project. |
-| 6 | Paystack, payment provider abstraction, webhooks, confirmation email | Not verified | No payment implementation was identified in the supplied listing. Search the full project. |
-| 7 | Admin order management and sales reports | Not verified | Admin catalogue-related files were listed; order administration/reporting remains unverified. |
-| 8 | React frontend and end-to-end purchase flow | Not verified | Frontend status has not been inspected. |
-| 9 | Security hardening, documentation, deployment readiness | Not started / needs audit | Requires a full-project review after feature implementation. |
+| 1 | Project skeleton, database migrations, seed data, health, error handling, CI | Complete (Docker verification pending) | Build and full test suite pass. Flyway `V1`–`V3`, health endpoint, global error handler, bootstrap runners, CI workflow verified. Testcontainers schema/seed/auth tests skip locally without Docker. |
+| 2 | Product and category catalogue | Complete | Public categories/products, admin category CRUD, admin product CRUD (including `AdminProductController`), search, sort, pagination, stock/price updates, and hide-instead-of-delete all implemented. Catalogue tests passing. |
+| 3 | Registration, login, JWT, roles, profile, rate limiting | Complete pending final verification (not production-ready) | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET/PUT /api/v1/users/me`; JWT HS256 (alg follows key size), BCrypt, CUSTOMER/ADMIN roles, stateless security filter. P0 hardening: bounded/atomic login limiter, duplicate-registration `409` race handling, startup JWT secret validation. Stage 1: Testcontainers 1.21.4 override, CI Docker diagnostics, integration-test skip guard. Stage 2: `.gitignore` de-corruption, CORS 5173 alignment. Stage 3: concurrent duplicate-registration integration test added. Stage 4: credential hardening — admin seed validation, JWT secret validator (unchanged), database password validator. 140 tests run / 133 pass / 7 Testcontainers tests skip without Docker. P1/P2 hardening remains open. |
+| 4 | Shopping cart | Not started | Not started and not approved. |
+| 5 | Orders, transactional checkout, stock reservation, shipping, cancellation, timeout | Not started | No order implementation was identified in the supplied listing. Search the full project. |
+| 6 | Paystack, payment provider abstraction, webhooks, confirmation email | Not started | No payment implementation was identified in the supplied listing. Search the full project. |
+| 7 | Admin order management and sales reports | Not started | Admin catalogue-related files were listed; order administration/reporting remains unverified. |
+| 8 | React frontend and end-to-end purchase flow | Not started | Frontend is a static placeholder (nginx serving `index.html`); no React/Vite app exists. Phase 8 not started. |
+| 9 | Security hardening, documentation, deployment readiness | Not started | Not started; Stage 5 documentation reconciliation performed as part of Phase 3 completion does not constitute Phase 9 implementation. |
 
 Do not mark a phase complete until its acceptance criteria and relevant tests pass.
 
@@ -131,16 +134,16 @@ Fill this section after the first OpenCode audit.
 
 | Check | Result | Details |
 |---|---|---|
-| Repository structure | Pass | Backend Spring Boot modules present; frontend is a static placeholder (Phase 8 not started). |
-| Maven build | Pass | `./mvnw test -B` compiles 50 main + 22 test sources. |
-| Backend unit tests | Pass | 98 unit/MVC tests pass (catalogue, health, error handling, bootstrap, auth, user, JWT secret validation). |
-| Backend integration tests | Skipped locally | 6 Testcontainers tests skipped: Docker unavailable (`/var/run/docker.sock` missing). |
+| Repository structure | Pass | Backend Spring Boot modules present; frontend is a static nginx placeholder (Phase 8 not started). |
+| Maven build | Pass | `./mvnw -B verify` compiles and packages successfully. |
+| Backend unit tests | Pass | 133 unit/MVC tests pass (catalogue, health, error handling, bootstrap, auth, user, JWT secret validation, credential validation). |
+| Backend integration tests | Skipped locally | 7 Testcontainers tests skipped: Docker socket permission denied for this user. `AuthIntegrationTest` (4), `SchemaMigrationIntegrationTest` (2), `DevSeedIntegrationTest` (1). Not claimed as passed. |
 | Flyway migrations | Pass | `V1` schema, `V2` categories/shipping fees, `V3` dev sample products reviewed. |
 | PostgreSQL connectivity | Not verified locally | Requires Docker/PostgreSQL; covered by skipped Testcontainers tests. |
-| Docker Compose | Not verified | `docker` is not installed in the audit environment. |
-| Frontend build | Not applicable | No React/Vite app yet (placeholder only). |
-| GitHub Actions / CI | Pass (static review) | `.github/workflows/ci.yml` runs `./mvnw -B verify` for backend. |
-| Secret/configuration review | Pass | No secrets committed; `.env.example` contains placeholders only. |
+| Docker Compose | Partially verified | Docker client 29.10.1 present but socket permission denied for user `semicolon`; not in `docker` group. `SPRING_PROFILES_ACTIVE` has no default — must be set explicitly. |
+| Frontend build | Not applicable | No React/Vite app yet (nginx static placeholder only). |
+| GitHub Actions / CI | Configured, not yet run with changes | `.github/workflows/ci.yml` runs `./mvnw -B verify` plus Docker diagnostics and integration-test skip guard. Guard fails if any required integration class is missing, zero tests, or has skipped/failed/errored tests. |
+| Secret/configuration review | Pass | No secrets committed; `.env.example` contains placeholders only. Admin seed, JWT secret, and DB password validators reject placeholders in prod/staging/default profiles. |
 
 ### Commands and environment used
 
@@ -210,8 +213,7 @@ Add a new entry after each approved task.
 - Catalogue tests use Mockito/AssertJ and `@WebMvcTest` (no new dependencies, no database required).
 
 **Known issues / blockers:**
-- Testcontainers integration tests remain unverified locally until Docker is available (CI on `ubuntu-latest` provides Docker).
-- Pre-existing, out-of-scope items remain: corrupted `.gitignore` lines, CORS default mismatch (`5173` vs `3000`), and unbound `app.jwt`/`app.order`/`app.payment`/`app.mail` properties (to be addressed in their respective phases).
+- Testcontainers integration tests remain unverified locally until Docker socket permission is resolved (CI on `ubuntu-latest` provides Docker; Testcontainers 1.21.4 override applied).
 
 **Next approved task:**
 - Awaiting approval to begin Phase 3 (Authentication).
@@ -301,13 +303,130 @@ Add a new entry after each approved task.
 - BCrypt’s 72-byte limit versus the 72-character DTO cap; login has no maximum password length.
 - Startup validation is heuristic (length, distinct characters, placeholder markers), not proof of cryptographic randomness.
 - `AuthIntegrationTest` is unverified locally; CI must run it with Docker.
-- Pre-existing items remain: corrupted `.gitignore`, CORS default mismatch (`5173` vs `3000`), and the future `/api/v1/shipping-fees` public matcher.
+- Placeholder credentials in `.env.example` are rejected in prod/staging/default profiles but allowed with warnings in dev/test.
 
 **Verification status:**
-- Phase 3 is **not production-ready**. P0 fixes are complete and locally tested; final verification requires a green CI run including the Testcontainers suites and project-owner approval.
+- Phase 3 is **not production-ready**. P0 fixes are complete and locally tested; Stages 1-4 implemented. Final verification requires a green CI run including the Testcontainers suites with zero skipped integration tests, plus project-owner approval.
 
 **Next approved task:**
 - Final verification; await approval to begin Phase 4 (Shopping cart). Do not start Phase 4 yet.
+
+### 2026-12-10 — Stage 1: Testcontainers and CI reliability
+
+**Phase:** Phase 3 — Stage 1 (Testcontainers and CI reliability)
+**Goal:** Fix Docker API incompatibility (Testcontainers client 1.21.3 defaulted to API 1.32, rejected by Docker 29+ daemon requiring ≥1.40) and add CI guard against silent integration-test skips.
+
+**Files changed:**
+- `backend/pom.xml` (added `<testcontainers.version>1.21.4</testcontainers.version>`)
+- `.github/workflows/ci.yml` (added Docker diagnostics step and integration-test skip guard step)
+- `.github/scripts/check_integration_tests.py` (new — parses Surefire XML and fails CI if required integration classes are missing, zero tests, or have skipped/failed/errored tests)
+
+**Implementation:**
+- Upgraded Testcontainers from 1.21.3 to 1.21.4 (1.x line; defaults to API 1.44 with fallback for older engines)
+- Added Docker diagnostics step before Maven tests
+- Added `check_integration_tests.py` guard step with `if: always()` — runs even if Maven fails; fails CI if any required class (`AuthIntegrationTest`, `SchemaMigrationIntegrationTest`, `DevSeedIntegrationTest`) has a report missing, zero tests, or skipped/failed/errored > 0
+- `disabledWithoutDocker=true` preserved for local development without Docker
+
+**Tests run:**
+- Command: `./mvnw -B verify` (from `backend/`)
+- Result: **BUILD SUCCESS** — Tests run: 105, Failures: 0, Errors: 0, Skipped: 6. Testcontainers log shows version 1.21.4.
+- Guard tested against actual reports (correctly fails on 7 skips) and synthetic passing reports (correctly passes).
+
+**Decisions / assumptions:**
+- Option A (upgrade to 1.21.4) chosen over pinning `api.version=1.44` to avoid hard-coding an aging value
+- Local Docker socket permission prevents local integration-test execution; CI guard will catch skips on push
+
+**Known issues / blockers:**
+- Docker socket permission denied for user `semicolon` locally; integration tests cannot execute locally
+
+**Next approved task:**
+- Stage 2: working-tree review, `.gitignore` correction, CORS verification
+
+### 2026-12-10 — Stage 2: Working-tree review and CORS verification
+
+**Phase:** Phase 3 — Stage 2 (read-only working-tree review)
+**Goal:** Review complete working-tree diff and document findings; no implementation changes made in this stage.
+
+**Files inspected (no changes made by this stage):**
+- `.env.example`, `.gitignore`, `SecurityConfig.java`, `docker-compose.yml` (4 pre-existing working-tree modifications)
+- `backend/pom.xml`, `.github/workflows/ci.yml`, `.github/scripts/check_integration_tests.py` (Stage 1 changes)
+
+**Findings:**
+- `.gitignore` corruption in HEAD fixed in working tree (deduplicated, clean patterns)
+- CORS aligned to port 5173 across `.env.example`, Compose, `application.yml`, `SecurityConfig`
+- `disabledWithoutDocker=true` preserved; no CORS tests exist (gap noted)
+- Placeholder admin credentials and JWT secret issues identified as H-1/H-2 for Stage 4
+- CI guard confirmed fail-closed against Maven failure and missing reports
+
+**Next approved task:**
+- Stage 3: PostgreSQL concurrent-registration integration test
+
+### 2026-12-10 — Stage 3: Concurrent duplicate-registration integration test
+
+**Phase:** Phase 3 — Stage 3 (integration test)
+**Goal:** Add a real PostgreSQL-backed integration test for two concurrent registration requests using the same email address.
+
+**Files changed:**
+- `backend/src/test/java/com/motivir/store/auth/AuthIntegrationTest.java` (added `concurrentRegistrationsWithSameEmailCreateExactlyOneAccount` test and `HttpResult` record)
+
+**Implementation:**
+- Two threads rendezvous on `CountDownLatch` barriers and release together (no fixed sleeps)
+- Asserts exactly one HTTP 201 with non-blank token, one HTTP 409 with `EMAIL_TAKEN` code
+- Verifies directly against PostgreSQL that exactly one account exists (`SELECT COUNT(*) FROM users WHERE email = ?`)
+- Uses independent `MockMvc` dispatches per thread (no shared transaction/persistence context)
+- `disabledWithoutDocker=true` preserved
+
+**Tests run:**
+- Command: `./mvnw -B test -Dtest=AuthIntegrationTest` then `./mvnw -B verify` (from `backend/`)
+- Result: **BUILD SUCCESS** — Tests run: 105 (class) / 140 (full), Failures: 0, Errors: 0, Skipped: 6/7
+- Integration test skipped locally (Docker socket permission); not claimed as passed
+
+**Decisions / assumptions:**
+- SaveAndFlush + SQLState-23505 translation already present in `AuthService`; no production change needed
+- Test is deterministic (UUID email per run), executor cleaned up via try-with-resources
+
+**Known issues / blockers:**
+- Integration test not executed against real PostgreSQL locally; CI guard will catch skips
+
+**Next approved task:**
+- Stage 4: credential hardening (H-1, H-2, M-4)
+
+### 2026-12-11 — Stage 4: Credential hardening
+
+**Phase:** Phase 3 — Stage 4 (credential hardening)
+**Goal:** Implement credential hardening for findings H-1 (admin seed), H-2 (JWT secret), M-4 (database password).
+
+**Files changed:**
+- `docker-compose.yml` (removed `:-dev` default from `SPRING_PROFILES_ACTIVE`; explicit profile required)
+- `backend/src/main/java/com/motivir/store/bootstrap/AdminSeedRunner.java` (added `Environment`, profile-aware validation, missing-credential fail-fast in protected profiles)
+- `backend/src/main/java/com/motivir/store/config/DatabasePasswordValidator.java` (new — `@PostConstruct` validator for `DB_PASSWORD`)
+- `backend/src/test/java/com/motivir/store/bootstrap/AdminSeedRunnerTest.java` (+12 tests)
+- `backend/src/test/java/com/motivir/store/config/DatabasePasswordValidatorTest.java` (new, 17 tests)
+- `JwtSecretValidator.java` reviewed — already compliant, unchanged
+
+**Implementation:**
+- **H-1 Admin seed:** Missing `ADMIN_EMAIL`/`ADMIN_PASSWORD` throws `IllegalStateException` in prod/staging/default profiles; dev/test warn and skip. Stronger password policy: min 16 chars, 8 distinct chars, 3/4 character classes, placeholder rejection.
+- **H-2 JWT secret:** `JwtSecretValidator` already rejects `.env.example` placeholder in protected profiles; unchanged. Default profile treated as protected.
+- **M-4 DB password:** New `DatabasePasswordValidator` with same strong policy as admin. Checks `System.getProperty` then `System.getenv`. Protected profiles fail fast; dev/test warn.
+- **Compose:** `SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}` (no `:-dev` fallback) prevents silent lenient profile activation
+- Multi-profile safety: prod/staging override dev/test in all validators
+
+**Tests run:**
+- Command: `./mvnw -B test -Dtest=AdminSeedRunnerTest,JwtSecretValidatorTest,DatabasePasswordValidatorTest` then `./mvnw -B verify` (from `backend/`)
+- Result: **BUILD SUCCESS** — Tests run: 49 (credential tests), 140 (full), Failures: 0, Errors: 0, Skipped: 7
+- CI guard correctly fails on 7 skipped integration tests locally
+
+**Decisions / assumptions:**
+- Stronger policy (16 chars, 8 distinct, 3/4 classes) proposed and approved before implementation
+- System properties restored in try-finally in DB validator tests for test isolation
+- Javadoc in `DatabasePasswordValidator` initially said 12 chars; corrected to 16 in Stage 5
+
+**Known issues / blockers:**
+- Docker socket permission still blocks local integration-test execution
+- Placeholder credentials in `.env.example` still present (rejected in protected profiles, allowed with warnings in dev/test)
+
+**Next approved task:**
+- Stage 5: documentation reconciliation and final verification
 
 ## 8. Known constraints and rules
 

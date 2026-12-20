@@ -133,12 +133,13 @@ Codes: 400 VALIDATION_ERROR | 401 UNAUTHENTICATED | 403 FORBIDDEN | 404 NOT_FOUN
 8. TESTS (required, not optional)
 ----------------------------------------------------
 - Unit: cart total, status transition rules, shipping fee lookup, order number generation.
-- Repository (Testcontainers): conditional stock update, unique email, unique cart/product pair, stock CHECK constraint.
+- Repository (Testcontainers 1.21.4): conditional stock update, unique email, unique cart/product pair, stock CHECK constraint.
 - API (MockMvc): a customer cannot read another customer's order; admin routes refuse customers; validation errors use the error shape.
-- Concurrency: two threads buy the last unit; exactly one succeeds.
+- Concurrency: two threads buy the last unit; exactly one succeeds. Two concurrent registrations with the same email: exactly one succeeds with 201, the other receives 409 EMAIL_TAKEN, exactly one account exists in PostgreSQL.
 - Webhook: bad signature rejected; repeated event changes nothing; wrong amount is not marked paid; success marks PAID and queues the email.
 - Timeout job: unpaid order is cancelled and stock returned.
 - Aim for at least 70% coverage of service classes.
+- CI guard: GitHub Actions runs Docker diagnostics and parses Surefire XML reports; fails if any required integration test class (`AuthIntegrationTest`, `SchemaMigrationIntegrationTest`, `DevSeedIntegrationTest`) is missing, has zero tests, or reports skipped/failed/errored tests. Skipped integration tests are not treated as passing.
 Name tests after the rule they prove, so I can read the test list as a checklist.
 
 ----------------------------------------------------
@@ -146,7 +147,7 @@ Name tests after the rule they prove, so I can read the test list as a checklist
 ----------------------------------------------------
 Phase 1  Project skeleton: Maven project, Docker Compose, Flyway migrations for all tables, seed data, health endpoint, global error handler, CI workflow. Tests pass.
 Phase 2  Catalogue: categories and products (public reads, admin writes), search, sort, pagination. Tests pass.
-Phase 3  Auth: register, login, JWT filter, roles, profile, login rate limiting. Tests pass.
+Phase 3  Auth: register, login, JWT filter, roles, profile, login rate limiting. Implemented and hardened (P0 fixes: bounded/atomic rate limiter, duplicate-registration 409 race handling, JWT secret startup validation). Credential hardening: admin seed validation, JWT secret validator, database password validator. Tests pass locally; Testcontainers integration tests skipped without Docker and must pass in CI with zero skips.
 Phase 4  Cart: all cart endpoints and rules. Tests pass.
 Phase 5  Orders: checkout transaction, order lists, cancel, status transitions, shipping fees, timeout job. Tests pass, including the concurrency test.
 Phase 6  Payments: provider interface, Paystack implementation with a sandbox/fake for tests, initiate endpoint, webhook, confirmation email. Tests pass.

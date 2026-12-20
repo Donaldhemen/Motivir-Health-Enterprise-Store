@@ -1,4 +1,3 @@
-<CodeBlock language="markdown" editable>
 # Project Instructions: Mortivir Health Enterprise
 
 1. Project Overview
@@ -91,4 +90,3 @@ Always explain:
 - Which tests were executed.
 - Whether the tests passed.
 Prefer maintainable, beginner-readable code over unnecessary complexity.
-</CodeBlock>

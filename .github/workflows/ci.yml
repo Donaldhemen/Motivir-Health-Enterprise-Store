@@ -22,7 +22,16 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
+      - name: Docker diagnostics
+        run: |
+          docker version
+          docker context ls
+
       - name: Run Maven tests
         working-directory: backend
         run: ./mvnw -B verify
+
+      - name: Verify integration tests executed
+        if: always()
+        run: python3 .github/scripts/check_integration_tests.py
 

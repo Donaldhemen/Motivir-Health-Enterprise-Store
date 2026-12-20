@@ -93,8 +93,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        String origin = appProperties.cors() != null && appProperties.cors().allowedOrigin() != null
-                ? appProperties.cors().allowedOrigin()
+        String origin = appProperties.cors() != null
+                        && appProperties.cors().allowedOrigin() != null
+                        && !appProperties.cors().allowedOrigin().isBlank()
+                ? appProperties.cors().allowedOrigin().trim()
                 : "http://localhost:5173";
         config.setAllowedOrigins(List.of(origin));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

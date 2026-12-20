@@ -277,9 +277,14 @@ stateDiagram-v2
 - Use BCrypt for password hashing and JWT bearer tokens for API authentication.
 - Apply login rate limiting.
 - Restrict CORS to the configured frontend origin.
-- Read secrets from environment variables or a secure deployment secret store.
+- Read secrets from environment variables or a secure deployment deployment secret store.
 - Commit `.env.example` with placeholders only; never commit `.env`, credentials, private keys, or real API secrets.
 - Do not log passwords, tokens, payment secrets, or card information.
+- Startup credential validators reject missing, placeholder, or weak values in production/staging/default profiles:
+  - `JwtSecretValidator` — JWT secret (min 32 bytes, 8 distinct chars, placeholder detection)
+  - `AdminSeedRunner` — admin email/password (min 16 chars, 8 distinct chars, 3/4 character classes, placeholder detection)
+  - `DatabasePasswordValidator` — database password (same policy as admin password)
+- Dev/test profiles allow placeholders with warnings for local convenience; prod/staging/default fail fast.
 
 ## 9. Frontend architecture
 
@@ -323,7 +328,7 @@ The frontend is a mobile-first React single-page application built with Vite.
 - **Paystack:** hosted checkout and signed webhooks. Use test/sandbox credentials during development.
 - **SMTP:** send order/payment confirmation emails using environment-configured settings.
 - **Docker Compose:** run the API, PostgreSQL, and frontend for local development.
-- **GitHub Actions:** build and test the project on pushes and pull requests.
+- **GitHub Actions:** build and test the project on pushes and pull requests. Includes Docker diagnostics and an integration-test skip guard that fails CI if required Testcontainers classes are missing, have zero tests, or report skipped/failed/errored tests.
 - **Health endpoint:** expose application health suitable for local and deployment checks.
 
 ## 11. Testing strategy
@@ -356,21 +361,54 @@ Aim for at least 70% service-layer test coverage. The project is not considered 
 
 Complete and test each phase before moving to the next. Do not implement later-release features unless explicitly requested.
 
-## 13. Current implementation — requires verification
+## 13. Current implementation
 
-The following filenames were present in a previously supplied backend file listing:
+The following backend modules are implemented:
 
+### Application foundation
 - `MotivirStoreApplication.java`
-- `HealthController.java`
-- `SecurityConfig.java`
-- `AppProperties.java`
-- Catalogue controllers, domain classes, DTOs, repositories, and services
-- Shared API error and pagination classes
-- Bootstrap runners for admin seed data and shipping-fee warnings
-- Flyway migrations `V1__init_schema.sql`, `V2__seed_categories_and_shipping_fees.sql`, and a development `V3__seed_sample_products.sql`
-- Tests for bootstrap runners, global exception handling, health, development seed data, and schema migration
+- `bootstrap/AdminSeedRunner.java` (credential-hardened admin seeding)
+- `bootstrap/ShippingFeeStartupWarningRunner.java`
+- `config/AppProperties.java` (includes `AdminProperties`, `CorsProperties`)
+- `config/SecurityConfig.java` (JWT filter, stateless auth, CORS, permitted endpoints)
+- `config/JwtProperties.java`, `config/JwtSecretValidator.java`, `config/DatabasePasswordValidator.java`
+- `health/HealthController.java`
 
-This inventory is based on filenames only. It does **not** prove that the corresponding features are complete, secure, or passing tests. Authentication, cart, order, payment, frontend, Docker, and CI implementation status must be established by inspecting the repository.
+### Catalogue (Phase 2 — complete)
+- Controllers: `AdminCategoryController`, `CategoryController`, `ProductController`
+- Domain: `Category`, `Product`, `StockStatus`
+- DTOs: `AdminProductRequest`, `AdminProductResponse`, `CategoryRequest`, `CategoryResponse`, `ProductResponse`, `UpdateProductPriceRequest`, `UpdateProductStockRequest`
+- Repositories: `CategoryRepository`, `ProductRepository`, `ProductSpecifications`
+- Services: `CategoryService`, `ProductService`
+
+### Authentication and users (Phase 3 — implemented, pending final verification)
+- Controllers: `AuthController`, `UserController`
+- Domain: `Role`, `User`
+- DTOs: `RegisterRequest`, `LoginRequest`, `AuthResponse`, `UserProfileResponse`, `UpdateProfileRequest`
+- Repositories: `UserRepository`
+- Security: `JwtService`, `JwtAuthenticationFilter`, `CustomUserDetailsService`, `UserPrincipal`, `LoginRateLimiter` (bounded, atomic)
+- Services: `AuthService`, `UserService`
+
+### Shared API support
+- `PageResponse`
+- `ApiErrorResponse`
+- `ApiException`
+- `ErrorCode`
+- `ErrorDetail`
+- `GlobalExceptionHandler`
+
+### Database migrations
+- `common/V1__init_schema.sql`
+- `common/V2__seed_categories_and_shipping_fees.sql`
+- `dev/V3__seed_sample_products.sql`
+
+### Tests (140 total, 7 skipped without Docker)
+- Unit/MVC: `AdminSeedRunnerTest`, `DatabasePasswordValidatorTest`, `JwtSecretValidatorTest`, `ShippingFeeStartupWarningRunnerTest`, `GlobalExceptionHandlerTest`, `HealthControllerTest`, plus catalogue, auth, and user controller/service tests
+- Integration (Testcontainers PostgreSQL, skipped without Docker): `AuthIntegrationTest` (4 tests), `SchemaMigrationIntegrationTest` (2 tests), `DevSeedIntegrationTest` (1 test)
+
+**Not yet implemented:** cart (Phase 4), orders (Phase 5), payments (Phase 6), admin order/reporting (Phase 7), frontend (Phase 8).
+
+This inventory is based on inspected source code and test output. Authentication, rate limiting, and credential validation are implemented and unit-tested; Testcontainers integration tests require Docker and CI execution for final verification.
 
 ## 14. Architecture decision rules for future work
 

@@ -1,46 +1,29 @@
-# Environment & s# Environment variables and secrets
-.env
-.env.*
-!.env.example
-
-# Java / Maven
-target/
-*.class
-
-# Node
-node_modules/
-dist/
-build/
-
-# Python
-__pycache__/
-*.pyc
-.venv/
-venv/
-
-# IDE
-.idea/
-.vscode/
-
-# Logs
-*.log
-
-# OS
-.DS_Storeecrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
 # Maven / Java
+target/
 backend/target/
 *.jar
 *.war
 *.class
 hs_err_pid*
 
-# Node / Frontendfrontend/node_modules/
+# Node / Frontend
+node_modules/
+dist/
+build/
+frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
 
 # IDE & OS
 .idea/
@@ -49,3 +32,5 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
+# Logs
+*.log
