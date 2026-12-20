@@ -39,6 +39,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 })
 class AuthIntegrationTest {
 
+    static {
+        System.setProperty("DB_PASSWORD", "MotivirTestDb2026!");
+    }
+
     @Container
     @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
